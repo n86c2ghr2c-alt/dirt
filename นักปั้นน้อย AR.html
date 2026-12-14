@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>นักปั้นน้อย AR</title>
+<meta name="claude:search" content="เกม AR ฝึกปั้นดินน้ำมันสำหรับนักเรียน ป.2 บน iPad มีเส้นนำรูปทรงซ้อนบนภาพจากกล้อง ปั้นทีละขั้นจนเป็นหอยทาก แล้วถ่ายภาพผลงาน">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fdeee0;--card:#fff;--ink:#3b2150;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#24152f;--card:#3b2150;--ink:#fff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#24152f;--card:#3b2150;--ink:#fff}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Mitr,Thonburi,sans-serif;overflow:hidden;touch-action:manipulation}
+#stage{position:relative;height:100%}
+video,canvas,#guide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#guide{padding:22% 10%}
+.panel{position:absolute;left:12px;right:12px;background:var(--card);border-radius:24px;padding:10px 16px;text-align:center;font-size:clamp(18px,3vw,28px);z-index:2}
+#top{top:12px}#bottom{bottom:12px}
+button{font:600 clamp(18px,3vw,26px) Mitr,Thonburi,sans-serif;border:0;border-radius:99px;padding:12px 28px;margin:5px;background:#c2410c;color:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="shot" hidden></canvas>
+<svg id="guide" viewBox="0 0 200 140" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #000)"></svg>
+<div class="panel" id="top">🐌 <b>นักปั้นน้อย AR</b></div>
+<div class="panel" id="bottom">เตรียมดินน้ำมัน 2 สี และแผ่นรองปั้น<br><button onclick="start()">เริ่มปั้น</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const snail='<path d="M25 115H165Q185 112 182 88"/><circle cx="90" cy="75" r="40"/><path d="M90 75q14 0 10 14q-18 14-28-6q-6-28 26-28q30 6 24 38M175 86L168 58M183 86L192 60"/>';
+const steps=[
+['คลึงเป็นทรงกลม','วางดินบนฝ่ามือ แล้วคลึงวนเป็นวงกลม','<circle cx="100" cy="70" r="42"/>'],
+['คลึงเป็นเส้นยาว','ใช้อีกสี คลึงไปมาบนแผ่นรอง','<rect x="15" y="58" width="170" height="24" rx="12"/>'],
+['ม้วนเป็นก้นหอย','ม้วนเส้นยาวจากปลายเข้าหากันเป็นวง','<path d="M100 70q12 0 9 11q-14 12-23-5q-5-24 22-24q28 5 22 33q-15 34-49 14q-24-27 0-52q28-24 62-2"/>'],
+['ประกอบเป็นหอยทาก','ปั้นลำตัวกับหนวด แล้วติดเปลือกก้นหอย',snail]];
+let i=0;
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='th-TH';speechSynthesis.speak(u)}catch(e){}}
+async function start(){
+ i=0;
+ if(!$('cam').srcObject){try{$('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});await $('cam').play()}catch(e){$('cam').hidden=true}}
+ show();
+}
+function show(){
+ const [name,how,art]=steps[i];
+ $('shot').hidden=true;$('guide').innerHTML=art;
+ $('top').innerHTML=`ขั้นที่ ${i+1} จาก ${steps.length} <b>${name}</b><br>${'⭐'.repeat(i)}`;
+ $('bottom').innerHTML=how+($('cam').hidden?'<br>กล้องไม่เปิด ดูรูปเป็นแบบแล้วปั้นตามได้':'<br>วางผลงานให้ตรงกับเส้นประ')+'<br><button onclick="next()">ปั้นเสร็จแล้ว</button><button onclick="say(steps[i][0]+\' \'+steps[i][1])">🔊 ฟังอีกครั้ง</button>';
+ say(name+' '+how);
+}
+function next(){
+ if(++i<steps.length)return show();
+ $('guide').innerHTML='';
+ $('top').innerHTML='🏆 <b>เก่งมาก!</b> ได้ ⭐⭐⭐⭐';
+ say('เก่งมาก ถ่ายรูปผลงานของหนูได้เลย');
+ $('bottom').innerHTML=($('cam').hidden?'':'<button onclick="photo()">📸 ถ่ายรูปผลงาน</button>')+'<button onclick="start()">ปั้นอีกครั้ง</button>';
+}
+function photo(){
+ const v=$('cam'),c=$('shot');if(!v.videoWidth)return;
+ c.width=v.videoWidth;c.height=v.videoHeight;
+ const x=c.getContext('2d'),w=c.width;x.drawImage(v,0,0);
+ x.strokeStyle='#ffb703';x.lineWidth=w*.03;x.strokeRect(0,0,w,c.height);
+ x.font=`${w*.08}px sans-serif`;x.textAlign='center';x.fillText('⭐ ผลงานของฉัน ⭐',w/2,c.height/2-c.height*.2);
+ c.hidden=false;
+}
+</script>
+</body>
+</html>
